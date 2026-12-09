@@ -84,7 +84,9 @@ Pick one:
 go run ./cmd/api                # serves on :8080
 ```
 
-**2. With [Task](https://taskfile.dev)** (same, plus the dev workflow):
+**2. With [Task](https://taskfile.dev)** (same, plus the dev workflow — note
+`task run` loads `.env`/`.env.local` if present, so a copied `.env.example`
+points it at Postgres/RabbitMQ/Keycloak):
 
 ```bash
 task run                        # run the API
@@ -112,7 +114,10 @@ Configuration via environment (see `.env.example`): `APP_ENV`
 `LOG_LEVEL`, `GIN_MODE`, `DB_URL` (empty = in-memory, Postgres URL = durable),
 `BROKER_URL` (empty = in-process bus, AMQP URL = RabbitMQ),
 `AUTH_ISSUER`/`AUTH_JWKS_URL`/`AUTH_CLIENT_ID` (empty issuer = open API, OIDC
-issuer = tokens + RBAC), `SAGA_STEP_TIMEOUT`. For local runs, put overrides in
+issuer = tokens + RBAC), `SAGA_STEP_TIMEOUT`, and the operability knobs
+`OTEL_EXPORTER_OTLP_ENDPOINT`/`OTEL_SERVICE_NAME`, `RATE_LIMIT_RPS`/`RATE_LIMIT_BURST`,
+`MAX_BODY_BYTES`, `TRUSTED_PROXIES`, `OUTBOX_INTERVAL`. Every zero value means
+"disabled / dev default". For local runs, put overrides in
 `.env.local` — a gitignored overlay that `task run`/`rebuild`/`redrive` load on
 top of `.env` (the test/lint tasks stay on a clean environment).
 
@@ -176,12 +181,34 @@ http://localhost:8180 (admin/admin).
 ```bash
 task lint                 # gofmt + go vet
 task check:architecture   # fitness functions (module boundaries)
-task test:race            # all tests under the race detector
+task test:race            # all tests under the race detector (hermetic: no services)
 task cover                # hard gate: 100% unit coverage
-task migrate:apply        # Atlas migrations (see migrations/)
+task migrate:apply        # Atlas migrations (see migrations/); migrate:status, migrate:hash
+task rebuild              # replay every read model from the event store (DB_URL)
+task redrive              # republish archived dead letters (DB_URL + BROKER_URL)
+task seed                 # demo data into a running API
 ```
 
 CI (`.github/workflows/ci.yml`) runs the same gate on every push/PR, plus
-vulnerability scanning (govulncheck + Trivy, scan-only), migration
-verification against Postgres, and a compose smoke test that builds and
-boots the production image.
+a `go mod tidy` check and staticcheck, vulnerability scanning (govulncheck +
+Trivy, scan-only), migration verification against Postgres, and a compose
+smoke test that builds and boots the production image.
+
+### Project layout
+
+```
+cmd/{api,rebuild,redrive}      entrypoints
+internal/sales, warehouses     modules: sharedkernel/ domain/ readmodel/ [integration/ sagas/] facade.go module.go
+internal/muflone               the small CQRS/ES framework (event stores, bus, outbox, retries, DLQ, spec tests)
+internal/rest · platform · app Gin endpoints + RBAC · config/db/auth/logging/telemetry · composition root
+migrations/ · docker/ · tests/ Atlas SQL · compose assets (Keycloak realm, seeder) · e2e + fitness tests
+```
+
+### AI-assisted development
+
+The repo ships a Claude Code harness: [`CLAUDE.md`](CLAUDE.md) (entry
+point), [`.claude/rules/`](.claude/rules/) (architecture, coding style,
+testing — the non-negotiables), [`.claude/skills/`](.claude/skills/)
+(add a use case, add a module), [`.claude/commands/quality-gate.md`](.claude/commands/quality-gate.md)
+(the CI gate, locally), and role charters for a Lead/Developer/Architect/
+Tester/DevOps/SRE team in [`.agents/`](.agents/).
