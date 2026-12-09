@@ -20,6 +20,7 @@ Then the overview and event catalog below will read easily.
 | [architecture/events.md](architecture/events.md) | Every topic on the bus, producers, consumers, payloads |
 | [adr/](adr/) | Architecture Decision Records (why things are the way they are) |
 | [development/testing.md](development/testing.md) | Test strategy and how to run the suites |
+| [screenshots.md](screenshots.md) | The app in use: production, sales, saga compensation, RBAC, ops |
 
 ## The system in one paragraph
 

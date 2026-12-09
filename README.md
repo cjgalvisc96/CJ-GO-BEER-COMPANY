@@ -147,6 +147,16 @@ curl localhost:8080/v1/warehouses/availability -H "Authorization: Bearer $OPERAT
 
 ```
 
+### Screenshots
+
+| Order allocated by the saga | Shortage → rejected + compensation |
+|---|---|
+| ![Allocated](docs/assets/screenshots/02-sales-order-allocated.png) | ![Rejected](docs/assets/screenshots/03-saga-rejected-compensated.png) |
+| **RBAC (Keycloak roles)** | **Keycloak realm roles** |
+| ![RBAC](docs/assets/screenshots/04-rbac.png) | ![Roles](docs/assets/screenshots/08-keycloak-roles.png) |
+
+The full walkthrough is in [docs/screenshots.md](docs/screenshots.md).
+
 ### API
 
 | Method & path | Purpose |
